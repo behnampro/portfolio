@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="{{or .Profile.Language "en"}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{.Profile.About}}">
+  {{if .Preview}}<meta name="robots" content="noindex, nofollow">{{end}}
+  <title>{{.Profile.Name}} · {{.Profile.Headline}}</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/terminal.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  {{if .Preview}}
+  <div class="preview-banner">
+    <div class="wrap"><span>Draft preview</span><a href="/admin">Return to editor</a></div>
+  </div>
+  {{end}}
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#about"><span class="wordmark-icon" aria-hidden="true">&gt;_</span>{{.Profile.Name}}</a>
+      <nav class="top-nav" aria-label="Portfolio">
+        <a href="#experience">Experience</a>
+        <a href="#skills">Skills</a>
+        <a href="#contact">Contact</a>
+        {{if .BlogURL}}<a href="{{.BlogURL}}">Blog <span class="external-mark" aria-hidden="true">↗</span></a>{{end}}
+      </nav>
+    </div>
+  </header>
+  <main id="content">
+    <section class="hero-band" id="about" aria-labelledby="name" tabindex="-1">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="command" aria-hidden="true"><span class="command-prefix">$</span> whoami</p>
+          <h1 id="name">{{.Profile.Name}}<span aria-hidden="true">_</span></h1>
+          <p class="hero-role">{{.Profile.Headline}}</p>
+          <p class="hero-about">{{.Profile.About}}</p>
+          {{if .Profile.Location}}<p class="hero-location">{{.Profile.Location}}</p>{{end}}
+          <div class="hero-actions">
+            <a class="button primary" href="#experience">View experience <span aria-hidden="true">↓</span></a>
+            {{if .ResumeURL}}<a class="button" href="{{.ResumeURL}}">Résumé PDF <span aria-hidden="true">↗</span></a>{{end}}
+          </div>
+        </div>
+        <nav class="terminal" aria-label="Terminal commands" data-terminal>
+          <div class="terminal-title">
+            <span class="terminal-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>behnam@portfolio:~</span>
+          </div>
+          <div class="terminal-body">
+            <p class="command" id="command-help"><span class="command-prefix">$</span> help</p>
+            <ul class="terminal-links" aria-labelledby="command-help">
+              <li><a href="#about" data-command="about">about</a></li>
+              <li><a href="#experience" data-command="experience">experience</a></li>
+              <li><a href="#education" data-command="education">education</a></li>
+              <li><a href="#skills" data-command="skills">skills</a></li>
+              {{if .Projects}}<li><a href="#projects" data-command="projects">projects</a></li>{{end}}
+              <li><a href="#contact" data-command="contact">contact</a></li>
+              {{if .BlogURL}}<li><a href="{{.BlogURL}}" data-command="blog">blog <span aria-hidden="true">↗</span></a></li>{{end}}
+            </ul>
+            <form class="terminal-form" hidden>
+              <label for="terminal-command">$ <span class="visually-hidden">Terminal command</span></label>
+              <input id="terminal-command" maxlength="64" placeholder="Type a command" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <button type="submit">Run <span aria-hidden="true">↵</span></button>
+            </form>
+            <div class="terminal-output" role="log" aria-label="Terminal output" data-terminal-output></div>
+          </div>
+        </nav>
+      </div>
+    </section>
+    <div class="wrap sections">
+      <section class="section" id="experience" aria-labelledby="experience-heading" tabindex="-1">
+        <p class="command" aria-hidden="true"><span class="command-prefix">$</span> cat experience</p>
+        <h2 id="experience-heading">Work experience</h2>
+        <ol class="timeline">
+          {{range .Experiences}}
+          <li class="timeline-entry">
+            <div class="timeline-time"><time datetime="{{.StartedMonth}}">{{.StartedMonth}}</time> – {{if .EndedMonth}}<time datetime="{{.EndedMonth}}">{{.EndedMonth}}</time>{{else}}Present{{end}}</div>
+            <div class="timeline-body">
+              <h3>{{.Title}}</h3>
+              <p class="entry-meta">{{if .CompanyURL}}<a href="{{.CompanyURL}}">{{.Company}}</a>{{else}}{{.Company}}{{end}}{{if .EmploymentType}} · {{.EmploymentType}}{{end}}</p>
+              {{if .Highlights}}<ul>{{range .Highlights}}<li>{{.}}</li>{{end}}</ul>{{end}}
+            </div>
+          </li>
+          {{end}}
+        </ol>
+      </section>
+      <section class="section" id="education" aria-labelledby="education-heading" tabindex="-1">
+        <p class="command" aria-hidden="true"><span class="command-prefix">$</span> cat education</p>
+        <h2 id="education-heading">Education</h2>
+        <ul class="section-list">
+          {{range .Education}}
+          <li><h3>{{.School}}</h3><p>{{.Degree}} · {{.Field}}</p><div class="entry-meta">{{.StartedYear}} – {{.EndedYear}}</div></li>
+          {{end}}
+        </ul>
+      </section>
+      <section class="section" id="skills" aria-labelledby="skills-heading" tabindex="-1">
+        <p class="command" aria-hidden="true"><span class="command-prefix">$</span> ls skills</p>
+        <h2 id="skills-heading">Skills</h2>
+        <ul class="skill-list">{{range .Skills}}<li>{{.}}</li>{{end}}</ul>
+      </section>
+      {{if .Projects}}
+      <section class="section" id="projects" aria-labelledby="projects-heading" tabindex="-1">
+        <p class="command" aria-hidden="true"><span class="command-prefix">$</span> ls projects</p>
+        <h2 id="projects-heading">Projects</h2>
+        <ul class="section-list">
+          {{range .Projects}}
+          <li><h3>{{if .URL}}<a href="{{.URL}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</h3><p>{{.Description}}</p></li>
+          {{end}}
+        </ul>
+      </section>
+      {{end}}
+      <section class="section" id="contact" aria-labelledby="contact-heading" tabindex="-1">
+        <p class="command" aria-hidden="true"><span class="command-prefix">$</span> cat contact</p>
+        <h2 id="contact-heading">Contact</h2>
+        <ul class="section-list">{{range .Links}}<li><a href="{{.URL}}">{{.Label}} <span aria-hidden="true">↗</span></a></li>{{end}}</ul>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner"><span>{{.Profile.Name}}</span><a href="#about">Back to top ↑</a></div></footer>
+</body>
+</html>

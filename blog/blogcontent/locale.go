@@ -48,8 +48,13 @@ func newLocalePage(r *web.Request, language string) localePage {
 		RSSURL: SitePath(r, "/"+language+"/rss.xml"), PortfolioURL: "https://behnaam.pro/",
 		EnglishURL: SitePath(r, "/en"), PersianURL: SitePath(r, "/fa"),
 	}
-	if config.From(r).App.Env == config.Local {
+	cfg := config.From(r)
+	if cfg.App.Env == config.Local {
 		loc.PortfolioURL = "http://127.0.0.1:8000/"
+	} else if MountPath(cfg.App.URL) != "" {
+		if base, err := url.Parse(cfg.App.URL); err == nil && base.IsAbs() && base.Host != "" {
+			loc.PortfolioURL = (&url.URL{Scheme: base.Scheme, Host: base.Host, Path: "/"}).String()
+		}
 	}
 	if language == "fa" {
 		loc.Direction = "rtl"

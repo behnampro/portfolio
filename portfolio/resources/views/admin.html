@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Portfolio editor</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/admin.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="wrap header-inner"><a class="wordmark" href="/"><span class="wordmark-icon" aria-hidden="true">&gt;_</span>Portfolio</a><nav class="top-nav" aria-label="Portfolio admin"><a href="/">View live site</a></nav></div></header>
+  <main class="admin-shell">
+    <div class="admin-row">
+      <div><h1 class="admin-heading">Portfolio editor</h1><p class="admin-intro">Save changes to preview your draft before it goes live.</p></div>
+      <form method="post" action="/logout">{{csrfField}}<button type="submit" class="button">Sign out</button></form>
+    </div>
+    {{if .Message}}<div class="notice" role="status">{{.Message}}</div>{{end}}
+    {{if .Error}}<div class="notice error" role="alert">{{.Error}}</div>{{end}}
+    <section class="admin-panel" aria-labelledby="draft-heading">
+      <h2 id="draft-heading">Draft content</h2>
+      <form method="post" action="/admin">
+        {{csrfField}}
+        <input type="hidden" name="action" value="save">
+        {{if .Version}}<input type="hidden" name="version" value="{{.Version}}">{{end}}
+        <div data-portfolio-editor></div>
+        <div class="field" data-admin-source>
+          <label for="draft-data">Résumé data (JSON)</label>
+          <textarea id="draft-data" class="data-editor" name="content" spellcheck="false" required>{{.DraftJSON}}</textarea>
+        </div>
+        <div class="admin-actions"><button type="submit" class="button primary">Save draft</button><a class="button" href="/admin/preview">Preview saved draft</a></div>
+      </form>
+    </section>
+    <section class="admin-panel" aria-labelledby="publish-heading">
+      <h2 id="publish-heading">Publish</h2>
+      <p class="muted">The saved draft will replace the public résumé.</p>
+      <form method="post" action="/admin">{{csrfField}}<input type="hidden" name="action" value="publish">{{if .Version}}<input type="hidden" name="version" value="{{.Version}}">{{end}}<button type="submit" class="button">Publish saved draft</button></form>
+    </section>
+  </main>
+</body>
+</html>

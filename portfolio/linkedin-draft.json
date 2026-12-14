@@ -1,0 +1,127 @@
+{
+  "profile": {
+    "name": "Behnam Mirzaei",
+    "headline": "Software Engineer",
+    "location": "Tehran, Iran",
+    "language": "en",
+    "about": "I’m a backend software engineer building scalable APIs and distributed systems. I work with Go, Docker, and Kubernetes, with a focus on database performance and reliable services. I’ve led a cross-functional engineering team and mentored developers across backend, web, and mobile."
+  },
+  "experiences": [
+    {
+      "id": "snapptrip-software-engineer",
+      "company": "SnappTrip",
+      "title": "Software Engineer",
+      "employment_type": "Full-time",
+      "started_month": "2024-08",
+      "ended_month": null,
+      "highlights": []
+    },
+    {
+      "id": "nexu-technical-team-lead",
+      "company": "Nexu - Bienestar Laboral",
+      "title": "Technical Team Lead",
+      "started_month": "2023-05",
+      "ended_month": "2024-07",
+      "company_url": "https://nexu.co/",
+      "highlights": []
+    },
+    {
+      "id": "nexu-software-engineer",
+      "company": "Nexu - Bienestar Laboral",
+      "title": "Software Engineer",
+      "employment_type": "Full-time",
+      "started_month": "2022-04",
+      "ended_month": "2023-05",
+      "company_url": "https://nexu.co/",
+      "highlights": [
+        "Redesigned a dynamic homepage and used Go goroutines to aggregate data from Redis, Timescale, Elasticsearch, and PostgreSQL.",
+        "Used Twilio webhooks to track user session status and designed database schemas.",
+        "Built a domain-driven microservices codebase and improved performance, scalability, and reliability.",
+        "Led a team of two to three Go, Flutter, and React developers, mentored new teammates, and supported ongoing refactoring across the stack."
+      ]
+    },
+    {
+      "id": "boomerang-backend-developer",
+      "company": "Boomerang App",
+      "title": "Backend Developer",
+      "employment_type": "Full-time",
+      "started_month": "2020-12",
+      "ended_month": "2022-02",
+      "company_url": "https://boomerangapp.ir/",
+      "highlights": [
+        "Built a gRPC streaming upload service and a download service.",
+        "Helped migrate a monolith to 25 microservices over six months.",
+        "Built a high-throughput coupon service."
+      ]
+    },
+    {
+      "id": "reyhanestore-backend-developer",
+      "company": "ReyhaneStore",
+      "title": "Backend Developer",
+      "employment_type": "Part-time",
+      "started_month": "2020-03",
+      "ended_month": "2021-08",
+      "highlights": [
+        "Built an online store with PHP, Laravel, and MySQL and designed its SEO structure.",
+        "Ran the site on a Linux, Nginx, MySQL, and PHP stack."
+      ]
+    },
+    {
+      "id": "barazaman-backend-developer",
+      "company": "Barazaman",
+      "title": "Backend Developer",
+      "employment_type": "Full-time",
+      "started_month": "2018-08",
+      "ended_month": "2020-02",
+      "highlights": [
+        "Implemented and documented integrations with the Twitter Ads API, Facebook, LinkedIn, and Telegram.",
+        "Integrated Google Analytics reporting and developed APIs that exported system results to Google Sheets.",
+        "Refactored legacy code in the Inboard CRM."
+      ]
+    },
+    {
+      "id": "bahar-samaneh-backend-developer",
+      "company": "Bahar Samaneh",
+      "title": "Backend Developer",
+      "employment_type": "Full-time",
+      "started_month": "2016-07",
+      "ended_month": "2018-08",
+      "highlights": [
+        "Worked on a CRM integrated with IBsng to manage customer internet limits by package.",
+        "Built PHP tooling for IP blocking and a MikroTik network management service.",
+        "Developed a contract loan application for Parsian Bank to support employee loan requests and salary verification."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "gonbad-kavous-university-software-engineering",
+      "school": "Gonbad Kavous University",
+      "degree": "Bachelor’s degree",
+      "field": "Computer Software Engineering",
+      "started_year": 2014,
+      "ended_year": 2017
+    }
+  ],
+  "featured_skills": [
+    "Go",
+    "Distributed Systems",
+    "Microservices",
+    "gRPC",
+    "REST APIs",
+    "PostgreSQL",
+    "Redis",
+    "Docker",
+    "Kubernetes",
+    "AWS",
+    "Continuous Integration",
+    "Team Leadership"
+  ],
+  "links": [
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/behnampro/"
+    }
+  ]
+}

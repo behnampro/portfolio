@@ -175,15 +175,15 @@ jobs:
             exit 1
           fi
           case "$DEPLOY_MODE" in
-            preview) PORTFOLIO_IMAGE='' ;;
-            production)
-              if [[ ! $PORTFOLIO_IMAGE =~ $image_ref ]]; then
-                echo "Production deployment requires a portfolio image digest" >&2
-                exit 1
-              fi
-              ;;
+            preview|production) ;;
             *) echo "Unknown deployment mode: $DEPLOY_MODE" >&2; exit 1 ;;
           esac
+          if [[ $DEPLOY_MODE == production || -n $PORTFOLIO_IMAGE ]]; then
+            if [[ ! $PORTFOLIO_IMAGE =~ $image_ref ]]; then
+              echo "Deployment requires a portfolio image digest" >&2
+              exit 1
+            fi
+          fi
 
           ssh_dir=$(mktemp -d)
           trap 'rm -rf -- "$ssh_dir"' EXIT
@@ -192,6 +192,7 @@ jobs:
           printf '%s\n' "$SSH_HOST_KEY" > "$ssh_dir/known_hosts"
           chmod 600 "$ssh_dir/key" "$ssh_dir/known_hosts"
           ssh_options=(-p "$DEPLOY_PORT" -i "$ssh_dir/key" -o BatchMode=yes
+            -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ServerAliveCountMax=3
             -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
             -o "UserKnownHostsFile=$ssh_dir/known_hosts")
           target="$DEPLOY_USER@$DEPLOY_HOST"

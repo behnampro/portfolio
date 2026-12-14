@@ -15,7 +15,12 @@ registry_user=${6:-}
 production_urls='https://behnaam.pro/healthz https://behnaam.pro/blog/healthz'
 case "$mode" in
     production) apps=(portfolio blog); health_urls=${health_urls:-$production_urls} ;;
-    preview) apps=(blog) ;;
+    preview)
+        apps=(blog)
+        if [[ -n $portfolio_image ]]; then
+            apps=(portfolio blog)
+        fi
+        ;;
     *) echo "Unknown deployment mode: $mode" >&2; exit 2 ;;
 esac
 if [[ -z $health_urls || $health_urls == *$'\n'* || $health_urls == *$'\r'* ]]; then
@@ -25,6 +30,10 @@ fi
 read -r -a urls <<< "$health_urls"
 if [[ ${#urls[@]} == 0 ]]; then
     echo "Expected at least one health URL" >&2
+    exit 2
+fi
+if [[ $mode == preview && ${#apps[@]} == 2 && ${#urls[@]} -lt 2 ]]; then
+    echo "Set health URLs for both the portfolio and the blog" >&2
     exit 2
 fi
 for url in "${urls[@]}"; do
@@ -70,8 +79,8 @@ fi
 candidate=$(mktemp "$state_dir/release.XXXXXX")
 registry_config=''
 trap 'rm -f -- "$candidate"; if [[ -n $registry_config ]]; then rm -rf -- "$registry_config"; fi' EXIT
-printf 'RELEASE_SHA=%s\nPORTFOLIO_IMAGE=%s\nBLOG_IMAGE=%s\nDEPLOY_MODE=%s\nPUBLIC_HEALTH_URLS=%s\n' \
-    "$commit" "$portfolio_image" "$blog_image" "$mode" "${urls[*]}" > "$candidate"
+printf 'RELEASE_SHA=%s\nPORTFOLIO_IMAGE=%s\nBLOG_IMAGE=%s\nDEPLOY_MODE=%s\nDEPLOY_APPS=%s\nPUBLIC_HEALTH_URLS=%s\n' \
+    "$commit" "$portfolio_image" "$blog_image" "$mode" "${apps[*]}" "${urls[*]}" > "$candidate"
 
 release_compose() {
     local release_file=$1
@@ -112,11 +121,20 @@ if [[ -f $current ]]; then
     previous_mode=$(sed -n 's/^DEPLOY_MODE=//p' "$current")
     previous_mode=${previous_mode:-production}
     previous_compose=(release_compose "$current" "$previous_mode")
+    previous_deployed_apps=$(sed -n 's/^DEPLOY_APPS=//p' "$current")
     previous_health_urls=$(sed -n 's/^PUBLIC_HEALTH_URLS=//p' "$current")
     case "$previous_mode" in
-        production) previous_apps=("${apps[@]}"); previous_health_urls=${previous_health_urls:-$production_urls} ;;
-        preview) previous_apps=(blog) ;;
+        production)
+            previous_deployed_apps=${previous_deployed_apps:-portfolio blog}
+            previous_health_urls=${previous_health_urls:-$production_urls}
+            ;;
+        preview) previous_deployed_apps=${previous_deployed_apps:-blog} ;;
         *) echo "Invalid deployment mode in $current" >&2; exit 2 ;;
+    esac
+    case "$previous_deployed_apps" in
+        'portfolio blog') previous_apps=(portfolio blog) ;;
+        blog) previous_apps=(blog) ;;
+        *) echo "Invalid deployment apps in $current" >&2; exit 2 ;;
     esac
     read -r -a previous_urls <<< "$previous_health_urls"
     "${previous_compose[@]}" config --quiet
@@ -136,8 +154,14 @@ elif [[ -r $bootstrap_dir/compose.yaml && -r $bootstrap_dir/bootstrap.env && -r 
         previous_mode=preview
         previous_apps=(blog)
         previous_compose=("${bootstrap[@]}")
-        if [[ $mode == preview ]]; then
+        if [[ $mode == preview && ${#apps[@]} == 1 ]]; then
             previous_urls=("${urls[@]}")
+        elif [[ $mode == preview ]]; then
+            for url in "${urls[@]}"; do
+                if [[ ${url%%\?*} == */blog/healthz ]]; then
+                    previous_urls+=("$url")
+                fi
+            done
         fi
     fi
 fi
@@ -177,7 +201,7 @@ fi
 
 echo "Release $commit failed readiness checks" >&2
 if [[ -n $previous_mode ]]; then
-    if [[ $mode == production && $previous_mode == preview ]]; then
+    if [[ ${#apps[@]} == 2 && ${#previous_apps[@]} == 1 ]]; then
         "${next[@]}" stop portfolio || echo "Could not stop the candidate portfolio" >&2
     fi
     if "${previous_compose[@]}" up --detach --wait --wait-timeout 100 --no-deps --pull never "${previous_apps[@]}" \
