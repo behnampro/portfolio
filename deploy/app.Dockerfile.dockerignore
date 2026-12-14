@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.git
+.DS_Store
+node_modules
+public/build
+bootstrap/ssr
+storage
+app

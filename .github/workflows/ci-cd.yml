@@ -1,0 +1,217 @@
+name: CI and production deployment
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [portfolio, blog]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: local-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U app -d app"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 15
+    env:
+      APP_ENV: testing
+      DATABASE_URL: postgres://app:local-ci@127.0.0.1:5432/app?sslmode=disable
+      GOFLAGS: -mod=readonly
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        id: go
+        if: matrix.app == 'blog' || hashFiles('portfolio/go.mod') != ''
+        with:
+          go-version-file: ${{ matrix.app }}/go.mod
+          cache-dependency-path: ${{ matrix.app }}/go.sum
+      - uses: actions/setup-node@v4
+        if: steps.go.outcome == 'success' && hashFiles(format('{0}/package-lock.json', matrix.app)) != ''
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - name: Check Go formatting
+        if: steps.go.outcome == 'success'
+        run: |
+          unformatted=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)
+          if [[ -n "$unformatted" ]]; then
+            printf 'Run gofmt on these files:\n%s\n' "$unformatted"
+            exit 1
+          fi
+      - name: Build frontend assets
+        if: steps.go.outcome == 'success'
+        run: |
+          if [[ -f package.json ]]; then
+            npm ci
+            npm run build
+          fi
+      - run: go test ./...
+        if: steps.go.outcome == 'success'
+      - run: go build -o "${RUNNER_TEMP}/laravel-app" .
+        if: steps.go.outcome == 'success'
+      - name: Exercise PostgreSQL migrations
+        if: steps.go.outcome == 'success'
+        run: |
+          export APP_KEY=$("${RUNNER_TEMP}/laravel-app" key:generate --show)
+          "${RUNNER_TEMP}/laravel-app" migrate --force
+
+  images:
+    name: Publish application images
+    if: github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VPS_PLATFORM: ${{ vars.VPS_PLATFORM || 'linux/amd64' }}
+    outputs:
+      portfolio: ${{ steps.portfolio.outputs.digest && format('{0}/portfolio@{1}', steps.registry.outputs.path, steps.portfolio.outputs.digest) || '' }}
+      blog: ${{ steps.registry.outputs.path }}/blog@${{ steps.blog.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Determine registry path
+        id: registry
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: printf 'path=ghcr.io/%s\n' "${REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build portfolio image
+        id: portfolio
+        if: hashFiles('portfolio/go.mod') != ''
+        uses: docker/build-push-action@v6
+        with:
+          context: ./portfolio
+          file: ./deploy/app.Dockerfile
+          platforms: ${{ env.VPS_PLATFORM }}
+          push: true
+          tags: ${{ steps.registry.outputs.path }}/portfolio:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=portfolio
+          cache-to: type=gha,scope=portfolio,mode=max
+      - name: Build blog image
+        id: blog
+        uses: docker/build-push-action@v6
+        with:
+          context: ./blog
+          file: ./deploy/app.Dockerfile
+          platforms: ${{ env.VPS_PLATFORM }}
+          push: true
+          tags: ${{ steps.registry.outputs.path }}/blog:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=blog
+          cache-to: type=gha,scope=blog,mode=max
+
+  deploy:
+    name: Deploy production
+    needs: images
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: vps-production
+      cancel-in-progress: false
+    env:
+      DEPLOY_HOST: ${{ vars.VPS_HOST }}
+      DEPLOY_USER: ${{ vars.VPS_USER }}
+      DEPLOY_ROOT: ${{ vars.VPS_DEPLOY_ROOT || '/srv/behnaam' }}
+      DEPLOY_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
+      DEPLOY_MODE: ${{ vars.VPS_DEPLOY_MODE || 'production' }}
+      PUBLIC_HEALTH_URLS: ${{ vars.VPS_PUBLIC_HEALTH_URLS }}
+      SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+      SSH_HOST_KEY: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+      PORTFOLIO_IMAGE: ${{ needs.images.outputs.portfolio }}
+      BLOG_IMAGE: ${{ needs.images.outputs.blog }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy and activate release
+        shell: bash
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ $main_sha != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is already on main. Skipping this release."
+            exit 0
+          fi
+          : "${DEPLOY_HOST:?Set VPS_HOST in the production environment}"
+          : "${DEPLOY_USER:?Set VPS_USER in the production environment}"
+          : "${SSH_PRIVATE_KEY:?Set VPS_SSH_PRIVATE_KEY in the production environment}"
+          : "${SSH_HOST_KEY:?Set VPS_SSH_KNOWN_HOSTS in the production environment}"
+          [[ "$DEPLOY_ROOT" =~ ^/[a-zA-Z0-9._/-]+$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          image_ref='^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$'
+          if [[ ! $BLOG_IMAGE =~ $image_ref ]]; then
+            echo "Deployment requires a blog image digest" >&2
+            exit 1
+          fi
+          case "$DEPLOY_MODE" in
+            preview) PORTFOLIO_IMAGE='' ;;
+            production)
+              if [[ ! $PORTFOLIO_IMAGE =~ $image_ref ]]; then
+                echo "Production deployment requires a portfolio image digest" >&2
+                exit 1
+              fi
+              ;;
+            *) echo "Unknown deployment mode: $DEPLOY_MODE" >&2; exit 1 ;;
+          esac
+
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          chmod 700 "$ssh_dir"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_HOST_KEY" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/key" "$ssh_dir/known_hosts"
+          ssh_options=(-p "$DEPLOY_PORT" -i "$ssh_dir/key" -o BatchMode=yes
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts")
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          release="releases/$GITHUB_SHA"
+
+          tar -C deploy -czf - compose.yaml deploy.sh backup.sh postgres/init.sh |
+            ssh "${ssh_options[@]}" "$target" "
+              set -eu
+              cd '$DEPLOY_ROOT'
+              mkdir -p releases
+              if [ -e '$release' ]; then
+                cat >/dev/null
+              else
+                stage=\$(mktemp -d releases/.incoming.XXXXXX)
+                trap 'rm -rf -- \"\$stage\"' EXIT
+                tar -xzf - -C \"\$stage\"
+                mv -T -- \"\$stage\" '$release'
+              fi
+            "
+          printf -v deploy_command '%q ' bash "$DEPLOY_ROOT/$release/deploy.sh" \
+            "$GITHUB_SHA" "$PORTFOLIO_IMAGE" "$BLOG_IMAGE" "$DEPLOY_MODE" \
+            "$PUBLIC_HEALTH_URLS" "$GITHUB_ACTOR"
+          printf '%s\n' "$GH_TOKEN" | ssh "${ssh_options[@]}" "$target" "$deploy_command"

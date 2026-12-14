@@ -1,0 +1,21 @@
+{{template "blog.layout" .}}
+{{define "blog-content"}}
+  {{$post := .Post}}
+  {{$fa := $post.RTL}}
+  {{if .Preview}}<div class="preview-notice" role="status">{{if $fa}}پیش‌نمایش خصوصی نوشته{{else}}Private article preview{{end}} <a href="{{blogPath "/admin/posts"}}/{{.Post.ID}}">{{if $fa}}بازگشت به ویرایشگر{{else}}Back to editor{{end}}</a></div>{{end}}
+  <article class="article" dir="{{$post.Direction}}" lang="{{$post.Language}}">
+    <a class="back" href="{{.ArchiveURL}}">{{if $fa}}→ همهٔ نوشته‌ها{{else}}← All articles{{end}}</a>
+    <header class="article-header">
+      <div class="kicker">{{if $post.Category}}<a href="{{blogPath $post.CategoryURL}}">{{$post.Category}}</a><span aria-hidden="true">/</span>{{end}}{{if $post.PublishedAt}}<span>{{$post.Date}}</span><span aria-hidden="true">/</span>{{end}}<span>{{$post.LocalReadMinutes}} {{if $fa}}دقیقه مطالعه{{else}}min read{{end}}</span></div>
+      <h1>{{$post.Title}}</h1>
+      {{if $post.Excerpt}}<p class="standfirst">{{$post.Excerpt}}</p>{{end}}
+    </header>
+    {{if $post.Cover}}<img class="article-cover" src="{{blogPath $post.Cover}}" alt="{{$post.CoverAlt}}">{{end}}
+    {{if .Headings}}
+      <nav class="toc" aria-label="{{if $fa}}فهرست مطالب{{else}}Table of contents{{end}}"><h2>{{if $fa}}فهرست مطالب{{else}}On this page{{end}}</h2><ul>{{range .Headings}}<li class="toc-level-{{.Level}}"><a href="#{{.ID}}">{{.Title}}</a></li>{{end}}</ul></nav>
+    {{end}}
+    <div class="prose">{{.Markup}}</div>
+    {{if $post.Tags}}<nav class="topics article-tags" aria-label="{{if $fa}}برچسب‌های نوشته{{else}}Article tags{{end}}">{{range $post.Tags}}<a href="{{blogPath .TagURL}}"><span aria-hidden="true">#</span>{{.Name}}</a>{{end}}</nav>{{end}}
+  </article>
+  {{if .Related}}<section class="related"><h2>{{if $fa}}نوشته‌های دیگر در{{else}}More in{{end}} {{$post.Category}}</h2><div class="article-list">{{range .Related}}{{template "blog.card" .}}{{end}}</div></section>{{end}}
+{{end}}

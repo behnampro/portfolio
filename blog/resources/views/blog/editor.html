@@ -1,0 +1,54 @@
+{{template "blog.layout" .}}
+{{define "blog-content"}}
+  <section class="admin">
+    {{template "blog.admin-nav" .}}
+    {{$post := .Post}}
+    <div class="archive-toolbar"><h1>{{if $post.ID}}Edit article{{else}}New article{{end}}</h1>{{if $post.ID}}<a class="button secondary" href="{{blogPath "/admin/posts"}}/{{$post.ID}}/preview">Preview saved article ↗</a>{{end}}</div>
+    {{with errors}}<ul class="form-errors" role="alert">{{range .}}{{range .Messages}}<li>{{.}}</li>{{end}}{{end}}</ul>{{end}}
+    <form class="editor" action="{{.Action}}" method="post" data-markdown-editor data-preview-url="{{blogPath "/admin/markdown-preview"}}">
+      {{csrfField}}
+      <input type="hidden" name="version" value="{{$post.Version}}">
+      <div class="editor-main">
+        <label for="title">Title</label><input id="title" name="title" dir="auto" value="{{old "title" $post.Title}}" required maxlength="200">
+        <label for="excerpt">Excerpt</label><textarea id="excerpt" name="excerpt" dir="auto" rows="2" maxlength="500">{{old "excerpt" $post.Excerpt}}</textarea>
+        <div class="field-header"><label for="body">Article body</label><button class="text-button" type="button" data-preview hidden>Preview Markdown</button></div>
+        <textarea class="markdown-field" id="body" name="body" rows="22" dir="auto" placeholder="Write your article in Markdown…">{{old "body" $post.Body}}</textarea>
+        <div class="prose live-preview" data-preview-output role="region" aria-label="Markdown preview" hidden></div>
+        <p class="field-help">Use Markdown for headings, links, images, tables, and fenced code blocks.</p>
+      </div>
+      <aside class="editor-meta" aria-label="Article settings">
+        <label for="status">Publication</label><select id="status" name="status">
+          <option value="draft" {{if selected "status" "draft" $post.Status}}selected{{end}}>Draft</option>
+          <option value="published" {{if selected "status" "published" $post.Status}}selected{{end}}>Publish or schedule</option>
+          <option value="archived" {{if selected "status" "archived" $post.Status}}selected{{end}}>Archived</option>
+        </select>
+        <label for="published_at">Publish time (UTC)</label><input id="published_at" name="published_at" type="datetime-local" value="{{old "published_at" $post.Schedule}}">
+        <p class="field-help">Leave empty to publish now.</p>
+        <label for="address">Article address</label><input id="address" name="slug" value="{{old "slug" $post.Slug}}" dir="auto" maxlength="120" placeholder="Generated from the title">
+        <label for="language">Language</label><select id="language" name="language">
+          <option value="en" {{if selected "language" "en" $post.Language}}selected{{end}}>English</option>
+          <option value="fa" {{if selected "language" "fa" $post.Language}}selected{{end}}>فارسی</option>
+        </select>
+        <label for="translation">Paired translation</label><select id="translation" name="translation_id">
+          <option value="0">None</option>
+          {{range .Translations}}<option value="{{.ID}}" {{if selected "translation_id" (printf "%d" .ID) (printf "%d" $post.TranslationID)}}selected{{end}}>{{.Title}} ({{.Language}})</option>{{end}}
+        </select>
+        <label for="category">Category</label><input id="category" name="category" dir="auto" value="{{old "category" $post.Category}}" maxlength="80">
+        <label for="tags">Tags</label><input id="tags" name="tags" dir="auto" value="{{old "tags" $post.TagsInput}}" maxlength="1000" placeholder="Go, PostgreSQL">
+        <label for="cover">Cover image</label><select id="cover" name="cover"><option value="">None</option>
+          {{range .Media}}<option value="{{.Path}}" {{if selected "cover" .Path $post.Cover}}selected{{end}}>{{if .Alt}}{{.Alt}}{{else}}{{.Path}}{{end}}</option>{{end}}
+        </select>
+        <label for="cover_alt">Cover alt text</label><input id="cover_alt" name="cover_alt" dir="auto" value="{{old "cover_alt" $post.CoverAlt}}" maxlength="250">
+        <button class="button" type="submit">Save article</button>
+      </aside>
+    </form>
+    {{if .Revisions}}
+    <section class="revisions"><h2>Revision history</h2><ul class="editor-list">
+      {{range .Revisions}}<li><div>Version {{.Version}} <span>{{.Date}}</span></div>
+        {{if ne .Version $post.Version}}<form method="post" action="{{blogPath "/admin/posts"}}/{{$post.ID}}/revisions/{{.Version}}">{{csrfField}}<input type="hidden" name="version" value="{{$post.Version}}"><button type="submit" class="button secondary">Restore content</button></form>{{end}}
+      </li>{{end}}
+    </ul></section>
+    {{end}}
+  </section>
+  <script src="{{blogPath "/blog-editor.js"}}" defer></script>
+{{end}}

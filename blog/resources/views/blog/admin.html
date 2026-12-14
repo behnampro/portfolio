@@ -1,0 +1,15 @@
+{{template "blog.layout" .}}
+{{define "blog-content"}}
+  <section class="admin">
+    {{template "blog.admin-nav" .}}
+    <div class="archive-toolbar"><h1>Articles</h1><a class="button" href="{{blogPath "/admin/posts/new"}}">New article</a></div>
+    {{if .Posts}}
+      <ul class="editor-list">
+        {{range .Posts}}<li><div><a href="{{blogPath "/admin/posts"}}/{{.ID}}">{{.Title}}</a><span>{{.StatusLabel}}{{if .PublishedAt}} · {{.Date}}{{end}}</span></div><a class="button secondary" href="{{blogPath "/admin/posts"}}/{{.ID}}">Edit</a></li>{{end}}
+      </ul>
+    {{else}}
+      <div class="empty">Start with a new article.</div>
+    {{end}}
+    {{template "blog.pagination" .}}
+  </section>
+{{end}}

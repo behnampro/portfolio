@@ -1,0 +1,6 @@
+{{$locale := shared "blogLocale"}}
+{{$fa := eq $locale.Locale "fa"}}
+{{if or .Previous .Next}}<nav class="pagination" aria-label="{{if $fa}}صفحه‌بندی{{else}}Page navigation{{end}}">
+  {{if .Previous}}<a class="button secondary" href="{{.Previous}}" rel="prev">{{if $fa}}→ صفحهٔ قبل{{else}}← Previous{{end}}</a>{{end}}
+  {{if .Next}}<a class="button secondary" href="{{.Next}}" rel="next">{{if $fa}}صفحهٔ بعد ←{{else}}Next →{{end}}</a>{{end}}
+</nav>{{end}}

@@ -1,0 +1,6 @@
+<nav class="admin-nav" aria-label="Admin">
+  <a href="{{blogPath "/admin"}}">Articles</a>
+  <a href="{{blogPath "/admin/media"}}">Media library</a>
+  <form action="{{blogPath "/logout"}}" method="post">{{csrfField}}<button class="text-button" type="submit">Sign out</button></form>
+</nav>
+{{with session "status"}}<p class="preview-notice" role="status">{{.}}</p>{{end}}

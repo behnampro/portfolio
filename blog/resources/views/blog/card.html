@@ -1,0 +1,8 @@
+<article class="card" lang="{{.Language}}" dir="{{.Direction}}">
+  <div class="card-copy">
+    <div class="kicker">{{if .Category}}<a href="{{blogPath .CategoryURL}}">{{.Category}}</a><span aria-hidden="true">/</span>{{end}}<span>{{.Date}}</span><span aria-hidden="true">/</span><span>{{.LocalReadMinutes}} {{if .RTL}}دقیقه مطالعه{{else}}min read{{end}}</span></div>
+    <h3><a href="{{blogPath .URL}}">{{.Title}}</a></h3>
+    {{if .Excerpt}}<p>{{.Excerpt}}</p>{{end}}
+  </div>
+  {{if .Cover}}<a class="card-image" href="{{blogPath .URL}}" tabindex="-1" aria-hidden="true"><img src="{{blogPath .Cover}}" alt="" loading="lazy"></a>{{else}}<span class="card-arrow" aria-hidden="true">{{if .RTL}}↖{{else}}↗{{end}}</span>{{end}}
+</article>

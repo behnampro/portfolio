@@ -1,0 +1,56 @@
+name: behnaam
+
+x-app: &app
+  restart: unless-stopped
+  stop_grace_period: 30s
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    SERVER_HOST: 0.0.0.0
+    SERVER_PORT: "8000"
+  depends_on:
+    postgres:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD-SHELL", "app_host=$${APP_URL#*://} && wget -q -O /dev/null --header=\"Host: $${app_host%%/*}\" http://127.0.0.1:8000/healthz"]
+    interval: 5s
+    timeout: 4s
+    retries: 15
+    start_period: 5s
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: "${DEPLOY_ROOT:?}/config/postgres.env"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/10-app-databases.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  portfolio:
+    <<: *app
+    image: "${PORTFOLIO_IMAGE:?}"
+    env_file: "${DEPLOY_ROOT:?}/config/portfolio.env"
+    ports:
+      - "127.0.0.1:18080:8000"
+    volumes:
+      - portfolio-storage:/app/storage
+
+  blog:
+    <<: *app
+    image: "${BLOG_IMAGE:?}"
+    env_file: "${DEPLOY_ROOT:?}/config/blog.env"
+    ports:
+      - "127.0.0.1:18081:8000"
+    volumes:
+      - blog-storage:/app/storage
+
+volumes:
+  postgres-data:
+  portfolio-storage:
+  blog-storage:

@@ -1,0 +1,50 @@
+{{template "blog.layout" .}}
+{{define "blog-content"}}
+  {{$fa := eq .Locale "fa"}}
+  {{if .Home}}
+  <section class="hero" aria-labelledby="blog-heading">
+    <div class="hero-copy">
+      <p class="prompt" aria-hidden="true" dir="ltr"><span>$</span> cat ~/notes</p>
+      <h1 id="blog-heading">{{if $fa}}یادداشت‌های مهندسی{{else}}Engineering Notes{{end}}<span aria-hidden="true">_</span></h1>
+      <p>{{if $fa}}دربارهٔ مهندسی بک‌اند، سیستم‌های توزیع‌شده و ساخت نرم‌افزار قابل اتکا.{{else}}Writing about backend engineering, distributed systems, and building reliable software.{{end}}</p>
+    </div>
+    {{if .Posts}}
+    {{$post := index .Posts 0}}
+    <article class="lead" lang="{{$post.Language}}" aria-labelledby="lead-title">
+      {{if $post.Cover}}<img class="lead-image" src="{{blogPath $post.Cover}}" alt="{{$post.CoverAlt}}" fetchpriority="high">{{end}}
+      <div class="lead-copy">
+        <p class="lead-label">{{if $fa}}تازه‌ترین نوشته{{else}}Latest article{{end}}</p>
+        <h2 id="lead-title"><a href="{{blogPath $post.URL}}">{{$post.Title}}</a></h2>
+        <div class="kicker">{{if $post.Category}}<a href="{{blogPath $post.CategoryURL}}">{{$post.Category}}</a><span aria-hidden="true">/</span>{{end}}<span>{{$post.Date}}</span><span aria-hidden="true">/</span><span>{{$post.LocalReadMinutes}} {{if $fa}}دقیقه مطالعه{{else}}min read{{end}}</span></div>
+        {{if $post.Excerpt}}<p class="lead-excerpt">{{$post.Excerpt}}</p>{{end}}
+        <a class="read-link" href="{{blogPath $post.URL}}">{{if $fa}}خواندن نوشته <span aria-hidden="true">←</span>{{else}}Read article <span aria-hidden="true">→</span>{{end}}</a>
+      </div>
+    </article>
+    {{end}}
+  </section>
+  {{end}}
+  <section class="archive" aria-labelledby="archive-title">
+    <div class="archive-toolbar">
+      {{if .Home}}<h2 id="archive-title">{{if $fa}}آرشیو نوشته‌ها{{else}}Article archive{{end}}</h2>{{else}}<h1 id="archive-title">{{.Title}}</h1>{{end}}
+      <form class="search" method="get" action="{{.SearchPath}}" role="search">
+        <label class="visually-hidden" for="query">{{if $fa}}جست‌وجوی نوشته‌ها{{else}}Search articles{{end}}</label>
+        <input id="query" type="search" name="q" value="{{.Query}}" placeholder="{{if $fa}}جست‌وجوی نوشته‌ها{{else}}Search articles{{end}}" maxlength="150" dir="auto">
+        <button type="submit" aria-label="{{if $fa}}جست‌وجو{{else}}Search{{end}}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="5.5" stroke="currentColor" stroke-width="1.7"/><path d="m15 15 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      </form>
+    </div>
+    {{if .Query}}<p class="search-summary">{{if $fa}}جست‌وجو برای «<bdi>{{.Query}}</bdi>»{{else}}Search for “<bdi>{{.Query}}</bdi>”{{end}} · <a href="{{.SearchPath}}">{{if $fa}}پاک کردن جست‌وجو{{else}}Clear search{{end}}</a></p>{{end}}
+    {{if or .Categories .Tags}}
+      <nav class="topics" aria-label="{{if $fa}}موضوع‌ها{{else}}Topics{{end}}">
+        {{range .Categories}}<a href="{{blogPath .CategoryURL}}">{{.Name}}</a>{{end}}
+        {{range .Tags}}<a href="{{blogPath .TagURL}}"><span aria-hidden="true">#</span>{{.Name}}</a>{{end}}
+      </nav>
+    {{end}}
+    {{if .Posts}}
+      <div class="article-list">{{range $index, $post := .Posts}}{{if or (not $.Home) $index}}{{template "blog.card" $post}}{{end}}{{end}}</div>
+      {{if .Home}}<a class="button secondary" href="{{.ArchiveURL}}">{{if $fa}}همهٔ نوشته‌ها ←{{else}}All articles →{{end}}</a>{{end}}
+    {{else}}
+      <div class="empty">{{if .Query}}{{if $fa}}نوشته‌ای مطابق با این جست‌وجو پیدا نشد.{{else}}No articles match this search.{{end}}{{else}}{{if $fa}}هنوز نوشته‌ای منتشر نشده است.{{else}}No articles have been published yet.{{end}}{{end}}</div>
+    {{end}}
+    {{if not .Home}}{{template "blog.pagination" .}}{{end}}
+  </section>
+{{end}}

@@ -1,0 +1,13 @@
+{{template "blog.layout" .}}
+{{define "blog-content"}}
+<section class="signin">
+  <h1>Sign in</h1>
+  {{with errors}}<ul class="form-errors" role="alert">{{range .}}{{range .Messages}}<li>{{.}}</li>{{end}}{{end}}</ul>{{end}}
+  <form method="post" action="{{blogPath "/login"}}">
+    {{csrfField}}
+    <label for="email">Email</label><input id="email" name="email" type="email" value="{{old "email"}}" autocomplete="username" required>
+    <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="button" type="submit">Sign in</button>
+  </form>
+</section>
+{{end}}
