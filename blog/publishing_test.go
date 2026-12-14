@@ -119,7 +119,7 @@ func TestBlogPublishing(t *testing.T) {
 	english.Set("version", strconv.Itoa(version))
 	client.Post(base+englishEditor, english).AssertRedirect(englishEditor)
 	public.WithoutRedirects().Get(base + mount + "/en/articles/deployment").AssertMovedPermanently().AssertRedirect(mount + "/en/articles/deploy-guide")
-	public.Get(base+mount+"/fa/articles/deployment").AssertOK().
+	public.Get(base + mount + "/fa/articles/deployment").AssertOK().
 		AssertSeeHTML(`href="` + mount + `/en" lang="en" hreflang="en"`).
 		AssertDontSeeHTML(`<link rel="alternate" href="` + base + mount + `/en" hreflang="en">`).
 		AssertDontSeeHTML(`<link rel="alternate" href="` + base + mount + `/en/articles/deploy-guide" hreflang="en">`)
