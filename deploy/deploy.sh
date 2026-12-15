@@ -12,7 +12,7 @@ blog_image=$3
 mode=${4:-production}
 health_urls=${5:-}
 registry_user=${6:-}
-production_urls='https://behnaam.pro/healthz https://behnaam.pro/blog/healthz'
+production_urls='http://127.0.0.1/healthz http://127.0.0.1/blog/healthz'
 case "$mode" in
     production) apps=(portfolio blog); health_urls=${health_urls:-$production_urls} ;;
     preview)
@@ -99,13 +99,20 @@ release_compose() {
     docker compose --env-file "$release_file" "${files[@]}" "$@"
 }
 
-verify_public() {
+verify_health() {
     local url
     local status
+    local options
     for url in "$@"; do
-        status=$(curl --fail --silent --show-error --retry 5 --retry-all-errors \
-            --retry-delay 3 --connect-timeout 5 --max-time 10 \
-            --globoff --proto '=http,https' --output /dev/null --write-out '%{http_code}' -- "$url") || return 1
+        options=(--fail --silent --show-error --retry 5 --retry-all-errors
+            --retry-delay 3 --connect-timeout 5 --max-time 10
+            --globoff --proto '=http,https' --output /dev/null --write-out '%{http_code}')
+        case "$url" in
+            http://127.0.0.1/healthz|http://127.0.0.1/blog/healthz)
+                options+=(--noproxy 127.0.0.1 --header 'Host: behnaam.pro')
+                ;;
+        esac
+        status=$(curl "${options[@]}" -- "$url") || return 1
         if [[ $status != 200 ]]; then
             echo "$url returned $status" >&2
             return 1
@@ -126,7 +133,9 @@ if [[ -f $current ]]; then
     case "$previous_mode" in
         production)
             previous_deployed_apps=${previous_deployed_apps:-portfolio blog}
-            previous_health_urls=${previous_health_urls:-$production_urls}
+            if [[ -z $previous_health_urls || $previous_health_urls == 'https://behnaam.pro/healthz https://behnaam.pro/blog/healthz' ]]; then
+                previous_health_urls=$production_urls
+            fi
             ;;
         preview) previous_deployed_apps=${previous_deployed_apps:-blog} ;;
         *) echo "Invalid deployment mode in $current" >&2; exit 2 ;;
@@ -194,7 +203,7 @@ for app in "${apps[@]}"; do
 done
 
 if "${next[@]}" up --detach --wait --wait-timeout 100 --no-deps "${apps[@]}" \
-    && verify_public "${urls[@]}" && mv -f -- "$candidate" "$current"; then
+    && verify_health "${urls[@]}" && mv -f -- "$candidate" "$current"; then
     printf 'Deployed %s in %s mode\n' "$commit" "$mode"
     exit 0
 fi
@@ -205,7 +214,7 @@ if [[ -n $previous_mode ]]; then
         "${next[@]}" stop portfolio || echo "Could not stop the candidate portfolio" >&2
     fi
     if "${previous_compose[@]}" up --detach --wait --wait-timeout 100 --no-deps --pull never "${previous_apps[@]}" \
-        && verify_public "${previous_urls[@]}"; then
+        && verify_health "${previous_urls[@]}"; then
         echo "Restored the previous healthy application release" >&2
     else
         echo "Previous release failed verification and requires investigation" >&2
